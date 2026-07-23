@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=1200">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    width: 1200px;
+    height: 627px;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: #0a0f1e;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Arkaplan grid */
+  .bg-grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(99,179,237,0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(99,179,237,0.06) 1px, transparent 1px);
+    background-size: 48px 48px;
+  }
+
+  /* Işıma efekti */
+  .bg-glow-blue {
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(37,99,235,0.25) 0%, transparent 70%);
+    top: -150px; left: -100px;
+  }
+  .bg-glow-purple {
+    position: absolute;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(124,58,237,0.2) 0%, transparent 70%);
+    bottom: -200px; right: 100px;
+  }
+
+  /* Ana layout */
+  .card {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex;
+    align-items: stretch;
+    z-index: 1;
+  }
+
+  /* Sol panel */
+  .left {
+    width: 400px;
+    flex-shrink: 0;
+    padding: 44px 40px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border-right: 1px solid rgba(99,179,237,0.15);
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(37,99,235,0.15);
+    border: 1px solid rgba(37,99,235,0.4);
+    border-radius: 20px;
+    padding: 6px 14px;
+    margin-bottom: 20px;
+    width: fit-content;
+  }
+  .badge-dot { width: 7px; height: 7px; border-radius: 50%; background: #60a5fa; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .badge-text { font-size: 12px; color: #93c5fd; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; }
+
+  .title {
+    font-size: 30px;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #fff;
+    margin-bottom: 14px;
+  }
+  .title span { color: #60a5fa; }
+
+  .subtitle {
+    font-size: 13.5px;
+    color: #94a3b8;
+    line-height: 1.6;
+    margin-bottom: 28px;
+  }
+
+  /* Flow steps */
+  .flow {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 28px;
+  }
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 0;
+    position: relative;
+  }
+  .flow-step:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 13px;
+    top: 30px;
+    width: 1px;
+    height: 14px;
+    background: rgba(99,179,237,0.3);
+  }
+  .flow-icon {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    background: rgba(99,179,237,0.12);
+    border: 1px solid rgba(99,179,237,0.25);
+  }
+  .flow-label {
+    font-size: 13px;
+    color: #cbd5e1;
+    font-weight: 500;
+  }
+  .flow-label strong { color: #e2e8f0; }
+
+  .tech-stack {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .tag-blue { background: rgba(37,99,235,0.2); color: #93c5fd; border: 1px solid rgba(37,99,235,0.3); }
+  .tag-purple { background: rgba(124,58,237,0.2); color: #c4b5fd; border: 1px solid rgba(124,58,237,0.3); }
+  .tag-green { background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.25); }
+
+  /* Sağ panel */
+  .right {
+    flex: 1;
+    padding: 36px 36px 36px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Özet kartlar */
+  .summary-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 14px 12px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.total::before { background: #3b82f6; }
+  .stat-card.danger::before { background: #ef4444; }
+  .stat-card.warning::before { background: #f97316; }
+  .stat-card.success::before { background: #10b981; }
+  .stat-num {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-card.total .stat-num { color: #60a5fa; }
+  .stat-card.danger .stat-num { color: #f87171; }
+  .stat-card.warning .stat-num { color: #fb923c; }
+  .stat-card.success .stat-num { color: #34d399; }
+  .stat-label { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px; font-weight: 600; }
+
+  /* Ekipman tablosu mock */
+  .table-container {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    overflow: hidden;
+    flex: 1;
+  }
+  .table-header {
+    background: rgba(37,99,235,0.15);
+    padding: 10px 16px;
+    display: grid;
+    grid-template-columns: 1.8fr 1fr 1fr 0.8fr;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .th {
+    font-size: 10px;
+    color: #64748b;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .table-row {
+    display: grid;
+    grid-template-columns: 1.8fr 1fr 1fr 0.8fr;
+    gap: 8px;
+    padding: 9px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    align-items: center;
+  }
+  .table-row:last-child { border-bottom: none; }
+  .table-row:hover { background: rgba(255,255,255,0.03); }
+  .eq-name { font-size: 12.5px; color: #e2e8f0; font-weight: 600; }
+  .eq-sub { font-size: 10px; color: #475569; }
+  .eq-date { font-size: 12px; color: #94a3b8; }
+  .eq-days-danger { font-size: 12px; color: #f87171; font-weight: 700; }
+  .eq-days-warn { font-size: 12px; color: #fb923c; font-weight: 600; }
+  .eq-days-ok { font-size: 12px; color: #34d399; }
+  .risk-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .risk-high { background: rgba(239,68,68,0.15); color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+  .risk-med  { background: rgba(249,115,22,0.15); color: #fb923c; border: 1px solid rgba(249,115,22,0.3); }
+  .risk-low  { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.25); }
+
+  /* Alt bilgi */
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2px;
+  }
+  .alert-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 20px;
+    padding: 6px 14px;
+  }
+  .alert-icon { font-size: 14px; }
+  .alert-text { font-size: 12px; color: #fca5a5; font-weight: 600; }
+  .n8n-brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.5;
+  }
+  .n8n-logo {
+    width: 22px; height: 22px;
+    background: #ff6d5a;
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900; color: white;
+  }
+  .n8n-text { font-size: 12px; color: #94a3b8; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow-blue"></div>
+  <div class="bg-glow-purple"></div>
+
+  <div class="card">
+    <!-- SOL PANEL -->
+    <div class="left">
+      <div>
+        <div class="badge">
+          <div class="badge-dot"></div>
+          <span class="badge-text">n8n · AI Automation</span>
+        </div>
+
+        <div class="title">Prediktif Bakım<br><span>Rapor Sistemi</span></div>
+        <div class="subtitle">
+          Ekipman verilerini GPT-4o-mini ile analiz eden,<br>
+          risk bazlı sıralayan ve haftalık raporlayan<br>
+          tam otomatik bakım yönetim workflow'u.
+        </div>
+
+        <div class="flow">
+          <div class="flow-step">
+            <div class="flow-icon">🗓️</div>
+            <div class="flow-label"><strong>Haftalık Tetikleyici</strong> — Pazartesi 08:00</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-icon">🤖</div>
+            <div class="flow-label"><strong>AI Tahmin</strong> — Risk & Bakım Tarihi</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-icon">⚠️</div>
+            <div class="flow-label"><strong>Acil Uyarı</strong> — High Risk emaili</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-icon">💾</div>
+            <div class="flow-label"><strong>Trend Kayıt</strong> — Data Table geçmiş</div>
+          </div>
+          <div class="flow-step">
+            <div class="flow-icon">📧</div>
+            <div class="flow-label"><strong>HTML Rapor</strong> — Gmail ile gönder</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tech-stack">
+        <span class="tag tag-blue">n8n</span>
+        <span class="tag tag-purple">GPT-4o-mini</span>
+        <span class="tag tag-green">Gmail API</span>
+        <span class="tag tag-blue">Data Tables</span>
+        <span class="tag tag-purple">No-code</span>
+      </div>
+    </div>
+
+    <!-- SAĞ PANEL -->
+    <div class="right">
+      <!-- Özet istatistikler -->
+      <div class="summary-row">
+        <div class="stat-card total">
+          <div class="stat-num">8</div>
+          <div class="stat-label">Toplam Ekipman</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-num">3</div>
+          <div class="stat-label">Gecikmiş</div>
+        </div>
+        <div class="stat-card danger">
+          <div class="stat-num">2</div>
+          <div class="stat-label">Yüksek Risk</div>
+        </div>
+        <div class="stat-card success">
+          <div class="stat-num">3</div>
+          <div class="stat-label">Zamanında</div>
+        </div>
+      </div>
+
+      <!-- Tablo -->
+      <div class="table-container">
+        <div class="table-header">
+          <div class="th">Ekipman</div>
+          <div class="th">Son Bakım</div>
+          <div class="th">Sonraki Bakım</div>
+          <div class="th">Risk</div>
+        </div>
+        <div class="table-row">
+          <div><div class="eq-name">HVAC Unit A</div><div class="eq-sub">EQ-001 · Bina 1</div></div>
+          <div class="eq-date">2025-01-15</div>
+          <div class="eq-days-danger">464 gün gecikti</div>
+          <div><span class="risk-badge risk-high">High</span></div>
+        </div>
+        <div class="table-row">
+          <div><div class="eq-name">Endüstriyel Kazan</div><div class="eq-sub">EQ-005 · Bina 3</div></div>
+          <div class="eq-date">2025-04-05</div>
+          <div class="eq-days-danger">354 gün gecikti</div>
+          <div><span class="risk-badge risk-high">High</span></div>
+        </div>
+        <div class="table-row">
+          <div><div class="eq-name">Yangın Söndürme</div><div class="eq-sub">EQ-004 · Tüm Binalar</div></div>
+          <div class="eq-date">2025-02-10</div>
+          <div class="eq-days-warn">20 gün kaldı</div>
+          <div><span class="risk-badge risk-med">Medium</span></div>
+        </div>
+        <div class="table-row">
+          <div><div class="eq-name">CNC Torna Tezgahı</div><div class="eq-sub">EQ-007 · Üretim B</div></div>
+          <div class="eq-date">2025-06-10</div>
+          <div class="eq-days-ok">69 gün kaldı</div>
+          <div><span class="risk-badge risk-low">Low</span></div>
+        </div>
+        <div class="table-row">
+          <div><div class="eq-name">Soğuk Hava Deposu</div><div class="eq-sub">EQ-008 · Depo</div></div>
+          <div class="eq-date">2025-07-01</div>
+          <div class="eq-days-ok">69 gün kaldı</div>
+          <div><span class="risk-badge risk-low">Low</span></div>
+        </div>
+      </div>
+
+      <!-- Alt bar -->
+      <div class="bottom-bar">
+        <div class="alert-pill">
+          <span class="alert-icon">🚨</span>
+          <span class="alert-text">High Risk tespit edildi — acil email gönderildi</span>
+        </div>
+        <div class="n8n-brand">
+          <div class="n8n-logo">n</div>
+          <span class="n8n-text">Built with n8n</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,89 @@
+{
+  "id": "tYijlEu5roEOsIPA",
+  "name": "Prediktif Bakım Raporu",
+  "nodes": [
+    {
+      "id": "ab5fab90-d9ac-413f-9cf4-c3139e05c691",
+      "name": "Weekly Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [0, 192],
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks", "weeksInterval": 1, "triggerAtDay": [1], "triggerAtHour": 8, "triggerAtMinute": 0 }]
+        }
+      }
+    },
+    {
+      "id": "c0f04ae0-2098-4999-a309-a2cf24550625",
+      "name": "Generate Equipment Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [224, 192],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const facilityName = 'Merkez Fabrika';\nconst todayStr = new Date().toISOString().split('T')[0];\n\nconst equipment = [\n  { id: 'EQ-001', name: 'HVAC Unit A', type: 'Cooling System', location: 'Bina 1 - Çatı', lastMaintenance: '2025-01-15', maintenanceIntervalDays: 90, status: 'Operational' },\n  { id: 'EQ-002', name: 'Yedek Jeneratör', type: 'Power Supply', location: 'Bina 2 - Bodrum', lastMaintenance: '2025-03-20', maintenanceIntervalDays: 180, status: 'Operational' },\n  { id: 'EQ-003', name: 'Yolcu Asansörü', type: 'Vertical Transport', location: 'Ana Bina - Şaft 1', lastMaintenance: '2024-12-01', maintenanceIntervalDays: 30, status: 'Operational' },\n  { id: 'EQ-004', name: 'Yangın Söndürme Sistemi', type: 'Safety & Fire', location: 'Tüm Binalar', lastMaintenance: '2025-02-10', maintenanceIntervalDays: 365, status: 'Operational' },\n  { id: 'EQ-005', name: 'Endüstriyel Kazan', type: 'Heating System', location: 'Bina 3 - Tesisat Odası', lastMaintenance: '2025-04-05', maintenanceIntervalDays: 120, status: 'Needs Attention' },\n  { id: 'EQ-006', name: 'Hava Kompresörü', type: 'Pneumatic System', location: 'Üretim Katı A', lastMaintenance: '2025-05-22', maintenanceIntervalDays: 60, status: 'Operational' },\n  { id: 'EQ-007', name: 'CNC Torna Tezgahı', type: 'Manufacturing', location: 'Üretim Katı B', lastMaintenance: '2025-06-10', maintenanceIntervalDays: 45, status: 'Operational' },\n  { id: 'EQ-008', name: 'Soğuk Hava Deposu', type: 'Refrigeration', location: 'Depo Binası', lastMaintenance: '2025-07-01', maintenanceIntervalDays: 60, status: 'Operational' }\n];\n\nconst prompt = 'Sen bir prediktif bakım uzmanısın...';\nreturn [{ json: { facilityName, prompt, todayStr, equipmentCount: equipment.length } }];"
+      }
+    },
+    {
+      "id": "76ebb69e-5d0a-4eea-a250-63ac683e6001",
+      "name": "AI Predict Maintenance",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [448, 192],
+      "parameters": {
+        "resource": "text",
+        "operation": "response",
+        "modelId": { "__rl": true, "mode": "id", "value": "gpt-4o-mini" },
+        "responses": { "values": [{ "type": "text", "role": "user", "content": "={{ $json.prompt }}" }] },
+        "simplify": true,
+        "options": { "maxTokens": 2500, "temperature": 0.1 }
+      },
+      "credentials": { "openAiApi": { "id": null, "name": "n8n credits" } }
+    },
+    {
+      "id": "324a5a35-7ccd-41c8-b030-d8e46665a491",
+      "name": "Build Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [672, 192],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Risk sıralaması: High → Medium → Low\n// Tam kod workflow.ts dosyasında mevcuttur."
+      }
+    },
+    {
+      "id": "8ed39055-3fe3-4466-a96b-3ae2fcde1c74",
+      "name": "Has High Risk?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [896, 0],
+      "parameters": {
+        "conditions": {
+          "conditions": [{ "id": "highRiskCheck", "leftValue": "={{ $json.summary.highRisk }}", "rightValue": 0, "operator": { "type": "number", "operation": "gt" } }],
+          "combinator": "and"
+        }
+      }
+    },
+    {
+      "id": "9e6fd220-8f76-49fb-abeb-5746def36c6f",
+      "name": "Save to Data Table",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [1120, 192],
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": { "__rl": true, "mode": "name", "value": "bakim_gecmis" }
+      }
+    }
+  ],
+  "connections": {
+    "Weekly Schedule": { "main": [[{ "node": "Generate Equipment Data", "type": "main", "index": 0 }]] },
+    "Generate Equipment Data": { "main": [[{ "node": "AI Predict Maintenance", "type": "main", "index": 0 }]] },
+    "AI Predict Maintenance": { "main": [[{ "node": "Build Report", "type": "main", "index": 0 }]] },
+    "Build Report": { "main": [[{ "node": "Has High Risk?", "type": "main", "index": 0 }, { "node": "Split Predictions", "type": "main", "index": 0 }, { "node": "Convert CSS to Binary", "type": "main", "index": 0 }]] },
+    "Has High Risk?": { "main": [[{ "node": "Build Alert Email", "type": "main", "index": 0 }]] }
+  },
+  "settings": {}
+}
